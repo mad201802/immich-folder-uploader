@@ -375,7 +375,8 @@ mod tests {
         let at = |secs| UNIX_EPOCH + Duration::from_secs(secs);
         assert_eq!(iso_date(at(1_072_310_400)), "2003-12-25T00:00:00.000Z");
         assert_eq!(
-            iso_date(at(u32::MAX as u64 * 1000)),
+            // Year 15580. Windows cannot represent times far beyond year 30000.
+            iso_date(at(u32::MAX as u64 * 100)),
             "1970-01-01T00:00:00.000Z"
         );
         let old = UNIX_EPOCH - Duration::from_secs(86_400);
