@@ -87,11 +87,13 @@ pub struct Progress {
     active: Mutex<Vec<Active>>,
 }
 
-/// A file on its way to the server.
+/// A file being read or on its way to the server.
 struct Active {
     path: PathBuf,
     size: u64,
-    sent: Arc<AtomicU64>,
+    /// Bytes read or sent, counted from `start`.
+    moved: Arc<AtomicU64>,
+    start: u64,
     rate: Rate,
 }
 
@@ -117,9 +119,10 @@ pub struct Snapshot {
     /// Shortest and longest likely remaining time in seconds, if there is a basis for it.
     eta: Option<[u64; 2]>,
     offline: bool,
+    step: Phase,
     folder: usize,
     file: String,
-    /// Bytes per second of all uploads together.
+    /// Bytes per second of the current step, all files together.
     speed: u64,
     active: Vec<ActiveView>,
 }
@@ -127,14 +130,29 @@ pub struct Snapshot {
 #[derive(Clone, Serialize)]
 pub struct ActiveView {
     name: String,
-    sent: u64,
+    /// Bytes read or sent, depending on the step.
+    moved: u64,
     size: u64,
     /// Bytes per second.
     speed: u64,
 }
 
 impl Progress {
-    fn worked(&self) -> u64 {
+    fn track(&self, file: &MediaFile, moved: Arc<AtomicU64>) {
+        self.active.lock().unwrap().push(Active {
+            path: file.path.clone(),
+            size: file.size,
+            start: moved.load(Relaxed),
+            moved,
+            rate: Rate::default(),
+        });
+    }
+
+    fn untrack(&self, file: &MediaFile) {
+        self.active.lock().unwrap().retain(|a| a.path != file.path);
+    }
+
+    pub fn worked(&self) -> u64 {
         self.read.load(Relaxed) + self.sent.load(Relaxed)
     }
 
@@ -190,12 +208,12 @@ impl Progress {
         let (folder, file) = self.current.lock().unwrap().clone();
         let mut active = self.active.lock().unwrap();
         let active = active.iter_mut().map(|a| {
-            let sent = a.sent.load(Relaxed);
+            let moved = a.moved.load(Relaxed).saturating_sub(a.start);
             ActiveView {
                 name: file_name(&a.path),
-                sent,
+                moved,
                 size: a.size,
-                speed: a.rate.update(sent, passed),
+                speed: a.rate.update(moved, passed),
             }
         });
         Snapshot {
@@ -203,6 +221,7 @@ impl Progress {
             total,
             eta,
             offline: self.offline.load(Relaxed),
+            step: self.work.lock().unwrap().phase,
             folder,
             file,
             speed,
@@ -341,6 +360,7 @@ impl Job {
                 if assets.is_empty() {
                     continue;
                 }
+                self.progress.phase(Phase::Album);
                 match self.fill_album(album, &mut ids[album], &assets).await {
                     Err(Fail::Step(e)) => {
                         let issue = Issue {
@@ -375,7 +395,7 @@ impl Job {
             }
         }
 
-        self.progress.phase(Phase::Other);
+        self.progress.phase(Phase::Checking);
         let mut assets = Vec::new();
         let mut missing = Vec::new();
         for ((file, hash), answer) in hashed.iter().zip(self.known(&hashed).await?) {
@@ -418,6 +438,7 @@ impl Job {
         };
         run_parallel(uploads, self.parallel.clone(), handle).await?;
 
+        self.progress.phase(Phase::Confirming);
         // Trust only what the server confirms for the hash of the local file.
         let sent: HashSet<&Path> = first.iter().map(|f| f.path.as_path()).collect();
         for ((file, _), answer) in missing.iter().zip(self.known(&missing).await?) {
@@ -439,16 +460,10 @@ impl Job {
 
     async fn upload<'a>(&self, file: &'a MediaFile) -> (&'a Path, Result<(), Fail>) {
         let (all, sent) = (&self.progress.sent, Arc::new(AtomicU64::new(0)));
-        self.progress.active.lock().unwrap().push(Active {
-            path: file.path.clone(),
-            size: file.size,
-            sent: sent.clone(),
-            rate: Rate::default(),
-        });
+        self.progress.track(file, sent.clone());
         let send = || self.api.upload(file, all.clone(), sent.clone());
         let result = self.retry(send).await;
-        let mut active = self.progress.active.lock().unwrap();
-        active.retain(|a| a.path != file.path);
+        self.progress.untrack(file);
         (&file.path, result)
     }
 
@@ -577,8 +592,10 @@ impl Job {
             self.progress.read.clone(),
             self.stop.clone(),
         );
-        let hash = tokio::task::spawn_blocking(move || sha1_file(path, &worked, &stop))
-            .await
+        self.progress.track(file, worked.clone());
+        let hash = tokio::task::spawn_blocking(move || sha1_file(path, &worked, &stop)).await;
+        self.progress.untrack(file);
+        let hash = hash
             .map_err(|e| Msg::new("internal", e))?
             .map_err(|e| Msg::new("unreadable", e))?;
         self.cache.lock().unwrap().put(file, &hash);
@@ -758,6 +775,27 @@ mod tests {
         let sizes: Vec<_> = batches(&files).iter().map(|b| b.len()).collect();
         assert_eq!(sizes, [11, 200, 200, 39]);
         assert!(batches(&[]).is_empty());
+    }
+
+    #[test]
+    fn reading_shows_each_file_from_zero() {
+        let progress = Progress::default();
+        progress.phase(Phase::Reading);
+        progress.read.store(500, Relaxed);
+        let file = MediaFile {
+            path: "x".into(),
+            size: 100,
+            mtime: SystemTime::UNIX_EPOCH,
+            sidecar: None,
+        };
+        let look = || progress.snapshot(1000, None, 0, Duration::from_secs(1));
+        progress.track(&file, progress.read.clone());
+        progress.read.fetch_add(40, Relaxed);
+        let shown = look();
+        assert_eq!((shown.active[0].moved, shown.active[0].speed), (40, 40));
+        assert_eq!(serde_json::to_value(shown.step).unwrap(), "reading");
+        progress.untrack(&file);
+        assert!(look().active.is_empty());
     }
 
     #[tokio::test(start_paused = true)]

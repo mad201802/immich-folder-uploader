@@ -1,29 +1,26 @@
 import { type CSSProperties, useEffect, useMemo, useRef } from "react";
-import { LoaderCircle } from "lucide-react";
 import { type Assignment, rows } from "../albums";
 import { duration, size, t } from "../i18n";
-import type { Progress, Scan } from "../types";
+import { type Progress, type Scan, STEPS } from "../types";
 import { pickFrames, Strip } from "./Strip";
 
-/** One file being sent, drawn like the rows of Immich's own upload panel. */
-function FileCard({ file }: { file: Progress["active"][number] }) {
-  const percent = file.size ? Math.floor(Math.min(1, file.sent / file.size) * 100) : 100;
-  const seconds = file.speed ? Math.ceil(Math.max(0, file.size - file.sent) / file.speed) : 0;
+/** One file being read or sent. */
+function FileRow({ file, sending }: { file: Progress["active"][number]; sending: boolean }) {
+  const percent = file.size ? Math.floor(Math.min(1, file.moved / file.size) * 100) : 100;
+  const seconds = file.speed ? Math.ceil(Math.max(0, file.size - file.moved) / file.speed) : 0;
   const left = seconds > 90 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`;
-  const text = [`${percent} %`, `${size(file.speed)}/s`, ...(seconds ? [left] : [])].join(" - ");
   return (
-    <li className="file">
+    <li>
       <span className="name" title={file.name}>
-        <LoaderCircle className="spin" aria-hidden />
-        <span>{file.name}</span>
+        {file.name}
       </span>
-      <span className="bar" role="progressbar" aria-label={file.name} aria-valuenow={percent} aria-valuetext={text}>
-        <span>{text}</span>
-        {/* The same text in white, visible only where the bar is filled. */}
-        <span className="fill" style={{ clipPath: `inset(0 ${100 - percent}% 0 0 round 6px)` }}>
-          {text}
-        </span>
+      <span>
+        {/* Everything is handed over, but the server has not answered yet. */}
+        {sending && percent === 100
+          ? t.upload.processing
+          : [`${percent} %`, `${size(file.speed)}/s`, ...(seconds ? [left] : [])].join(" · ")}
       </span>
+      <progress max={100} value={percent} aria-label={file.name} />
     </li>
   );
 }
@@ -71,17 +68,18 @@ export function Upload(props: {
   const activeCell = useRef<HTMLLIElement>(null);
   useEffect(() => void activeCell.current?.scrollIntoView({ block: "nearest" }), [active]);
 
-  /** Room for all uploads in two columns, so the page does not jump when their number changes. */
-  const lines = Math.ceil(Math.max(props.parallel, p?.active.length ?? 0) / 2);
+  /** Room for all uploads, so the page does not jump when their number changes. */
+  const most = Math.max(props.parallel, p?.active.length ?? 0);
+  const columns = Math.min(2, most);
+  const moving = p?.step === "reading" || p?.step === "sending" ? p.step : null;
 
   return (
-    <section className="upload" style={{ "--lines": lines } as CSSProperties}>
+    <section className="upload" style={{ "--columns": columns, "--lines": Math.ceil(most / columns) } as CSSProperties}>
       <header>
         <h1>{t.upload.title}</h1>
         <div className="status">
           <strong>{Math.floor(percent)} %</strong>
           <span>{!p ? t.upload.preparing : p.offline ? t.upload.leftOffline : p.eta ? duration(p.eta) : t.upload.leftUnknown}</span>
-          {p && p.active.length > 0 && !p.offline && <span className="speed">{size(p.speed)}/s</span>}
           <label>
             {t.upload.parallel}
             <select value={props.parallel} onChange={(e) => props.onParallel(Number(e.target.value))}>
@@ -100,13 +98,22 @@ export function Upload(props: {
             {t.upload.offline}
           </p>
         ) : (
-          <ul className="current">
-            {p?.active.length ? (
-              p.active.map((file) => <FileCard key={file.name} file={file} />)
-            ) : (
-              <li className="reading">{p?.file || t.upload.keepOn}</li>
-            )}
-          </ul>
+          <>
+            <div className="steps">
+              <ol>
+                {STEPS.map((step) => (
+                  <li key={step} aria-current={p?.step === step ? "step" : undefined}>
+                    {t.upload.steps[step]}
+                  </li>
+                ))}
+              </ol>
+              {p && moving && <span>{size(p.speed)}/s</span>}
+            </div>
+            <ul className="current">
+              {p?.active.map((file) => <FileRow key={file.name} file={file} sending={p.step === "sending"} />)}
+              {p && !p.active.length && <li className="note">{moving ? p.file : t.upload.notes[p.step as keyof typeof t.upload.notes]}</li>}
+            </ul>
+          </>
         )}
       </header>
       <ul className="sheet">

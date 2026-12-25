@@ -123,6 +123,13 @@ export const en = {
 
   upload: {
     title: "Uploading",
+    steps: { reading: "Checksum", checking: "Compare", sending: "Upload", confirming: "Confirm", album: "Album" },
+    notes: {
+      checking: "Asking Immich which files it already has",
+      confirming: "Asking Immich whether everything arrived completely",
+      album: "Putting the files into the album",
+    },
+    processing: "Immich is processing it",
     preparing: "Preparing…",
     left: (unit: "minutes" | "hours" | "days", from: number, to: number) => {
       const units = to === 1 ? { minutes: "minute", hours: "hour", days: "day" }[unit] : unit;

@@ -124,6 +124,13 @@ export const de: Texts = {
 
   upload: {
     title: "Wird hochgeladen",
+    steps: { reading: "Prüfsumme", checking: "Abgleich", sending: "Upload", confirming: "Bestätigung", album: "Album" },
+    notes: {
+      checking: "Immich wird gefragt, welche Dateien es schon hat",
+      confirming: "Immich wird gefragt, ob alles vollständig angekommen ist",
+      album: "Die Dateien kommen ins Album",
+    },
+    processing: "Wird von Immich verarbeitet",
     preparing: "Wird vorbereitet …",
     left: (unit, from, to) => {
       const units = {

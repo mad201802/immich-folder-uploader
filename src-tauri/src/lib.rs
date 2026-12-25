@@ -393,13 +393,19 @@ async fn report(progress: &Progress, total: u64, channel: &Channel<Snapshot>) {
     let mut eta = eta::Eta::default();
     let mut rate = eta::Rate::default();
     let mut last = std::time::Instant::now();
+    // Reading is much faster than sending, so the speed starts anew with every step.
+    let (mut step, mut start, mut worked) = (eta::Phase::default(), 0, 0);
     loop {
         tick.tick().await;
         let passed = last.elapsed();
         last = std::time::Instant::now();
         let sample = progress.sample();
         let left = eta.update(&sample, passed);
-        let speed = rate.update(sample.sent, passed);
+        if sample.phase != step {
+            (step, start, rate) = (sample.phase, worked, eta::Rate::default());
+        }
+        worked = progress.worked();
+        let speed = rate.update(worked - start, passed);
         let _ = channel.send(progress.snapshot(total, left, speed, passed));
     }
 }

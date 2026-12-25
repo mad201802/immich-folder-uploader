@@ -27,20 +27,23 @@ export type Scan = {
   unreadable: Issue[];
   albums: ServerAlbum[];
 };
+/** The steps of every batch, in this order. */
+export const STEPS = ["reading", "checking", "sending", "confirming", "album"] as const;
 export type Progress = {
   done: number;
   total: number;
   /** Shortest and longest likely remaining time in seconds, once there is a basis for it. */
   eta: [number, number] | null;
   offline: boolean;
+  step: (typeof STEPS)[number];
   /** Position in Scan.folders. */
   folder: number;
   /** The file read last. */
   file: string;
-  /** Bytes per second of all uploads together. */
+  /** Bytes per second of the current step, all files together. */
   speed: number;
-  /** Files being uploaded, all from one folder. Speed in bytes per second. */
-  active: { name: string; sent: number; size: number; speed: number }[];
+  /** Files being read or sent, all from one folder. Speed in bytes per second. */
+  active: { name: string; moved: number; size: number; speed: number }[];
 };
 export type Summary = {
   uploaded: string[];

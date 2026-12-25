@@ -1,15 +1,22 @@
 //! Current speed, and remaining time as a range. Disk and network are measured separately, because
 //! reading runs ahead of sending and is usually much faster.
 
+use serde::Serialize;
 use std::time::Duration;
 
-#[derive(Clone, Copy, PartialEq, Debug, Default)]
+/// The steps of every batch, in this order.
+#[derive(Clone, Copy, PartialEq, Debug, Default, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Phase {
-    /// Quick questions to the server. They say nothing about either speed.
-    #[default]
-    Other,
+    /// Computing checksums.
     Reading,
+    /// Asking which files the server has.
+    #[default]
+    Checking,
     Sending,
+    /// Asking whether everything arrived.
+    Confirming,
+    Album,
 }
 
 /// The state of the run at one moment.
@@ -86,7 +93,8 @@ impl Eta {
         match now.phase {
             Phase::Reading => self.disk.add(read, seconds),
             Phase::Sending => self.network.add(sent, seconds),
-            Phase::Other => {}
+            // Quick questions to the server. They say nothing about either speed.
+            Phase::Checking | Phase::Confirming | Phase::Album => {}
         }
         self.age += seconds;
         if self.shown.is_none() || self.age >= REFRESH {

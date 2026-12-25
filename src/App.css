@@ -823,8 +823,8 @@ dialog .close {
 /* Upload */
 
 .upload {
-  /* A card is 66px high, plus the gap. In a low window the list scrolls instead. */
-  --files: min(var(--lines) * 74px, 38vh);
+  /* A file is 32px high, plus the gap. In a low window the list scrolls instead. */
+  --files: min(var(--lines) * 44px, 38vh);
 }
 
 .upload header {
@@ -848,11 +848,6 @@ dialog .close {
   white-space: nowrap;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-.status .speed {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .status label {
@@ -884,87 +879,76 @@ progress::-webkit-progress-value {
   background: var(--accent);
 }
 
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.steps ol {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.steps > span {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.steps li + li::before {
+  margin: 0 10px;
+  color: var(--edge);
+  content: "›";
+  font-weight: 400;
+}
+
+.steps [aria-current] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .current {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   align-content: start;
-  gap: 8px;
+  gap: 12px 32px;
   height: var(--files);
-  margin-top: 10px;
+  margin-top: 12px;
   overflow: auto;
 }
 
-.reading {
+.current li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  height: 32px;
+  color: var(--soft);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 23px;
+  white-space: nowrap;
+}
+
+.current .name {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+
+.current progress {
+  grid-column: 1 / -1;
+  height: 5px;
+}
+
+.current .note {
+  display: block;
   grid-column: 1 / -1;
   overflow: hidden;
-  color: var(--soft);
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Shape and colours of the upload panel in Immich's web interface. */
-.file {
-  --immich: #4250af;
-  display: grid;
-  gap: 5px;
-  height: 66px;
-  padding: 7px 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--immich) 10%, var(--surface));
-  font-size: 14px;
-}
-
-.file .name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.file .name span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file svg {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  color: var(--immich);
-}
-
-.bar {
-  position: relative;
-  height: 18px;
-  border-radius: 6px;
-  background: #d1d5db;
-  color: #1e2130;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 18px;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.bar .fill {
-  position: absolute;
-  inset: 0;
-  background: var(--immich);
-  color: #fff;
-  transition: clip-path 250ms linear;
-}
-
-@media (prefers-color-scheme: dark) {
-  .file svg {
-    color: #accbfa;
-  }
-
-  .bar {
-    background: #374151;
-    color: #fff;
-  }
 }
 
 .upload .notice {
@@ -980,7 +964,7 @@ progress::-webkit-progress-value {
 
 .sheet li {
   /* Keeps the active cell clear of the sticky header. */
-  scroll-margin: calc(234px + var(--files)) 0 40px;
+  scroll-margin: calc(270px + var(--files)) 0 40px;
   content-visibility: auto;
   contain-intrinsic-size: auto 96px;
 }
@@ -1061,9 +1045,5 @@ progress::-webkit-progress-value {
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation: none;
-  }
-
-  .bar .fill {
-    transition: none;
   }
 }
