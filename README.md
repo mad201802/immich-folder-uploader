@@ -25,9 +25,9 @@ This is an unofficial project. It is not affiliated with Immich.
 Download the file for your system from the [latest release](../../releases/latest):
 
 - **Windows:** the `.exe` installer. It is not signed, so Windows SmartScreen may warn when you start it: choose "More info", then "Run anyway".
-- **Linux (x86-64):** the `.deb` package, or the `.AppImage`, which you have to make executable first. Both need Ubuntu 24.04, Debian 13 or something equally recent, and a running keyring such as GNOME Keyring or KWallet.
+- **Linux (x86-64):** the `.deb` package for Debian and Ubuntu, the `.rpm` package for Fedora, or the `.AppImage`, which you have to make executable first. All need Ubuntu 24.04, Debian 13, Fedora 40 or something equally recent, and a running keyring such as GNOME Keyring or KWallet.
 
-The app asks GitHub once per start whether there is a newer version, shows what is new, and offers to install it. Nothing is installed without your click. The `.deb` package asks for your password when it updates. Versions up to 0.2.0 cannot do this yet, so update those once by hand.
+The app asks GitHub once per start whether there is a newer version, shows what is new, and offers to install it. Nothing is installed without your click. The `.deb` and `.rpm` packages ask for your password when they update. Versions up to 0.2.0 cannot do this yet, so update those once by hand.
 
 On first start, enter the address of your server (for example `192.168.1.10:2283`) and an API key. Create the key in Immich with the account that should own the photos, and give it only these permissions:
 

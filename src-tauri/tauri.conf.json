@@ -39,6 +39,7 @@
     "targets": [
       "nsis",
       "deb",
+      "rpm",
       "appimage"
     ],
     "category": "Photography",
@@ -46,6 +47,11 @@
       "deb": {
         "depends": [
           "libssl3"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "libssl.so.3()(64bit)"
         ]
       }
     },

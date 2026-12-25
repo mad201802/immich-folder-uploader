@@ -24,6 +24,8 @@ jobs:
             files: |
               src-tauri/target/release/bundle/deb/*.deb
               src-tauri/target/release/bundle/deb/*.deb.sig
+              src-tauri/target/release/bundle/rpm/*.rpm
+              src-tauri/target/release/bundle/rpm/*.rpm.sig
               src-tauri/target/release/bundle/appimage/*.AppImage
               src-tauri/target/release/bundle/appimage/*.AppImage.sig
     runs-on: ${{ matrix.os }}
@@ -125,6 +127,7 @@ jobs:
             entry windows-x86_64-nsis *.exe
             entry linux-x86_64-appimage *.AppImage
             entry linux-x86_64-deb *.deb
+            entry linux-x86_64-rpm *.rpm
           } | jq -s --arg version "${GITHUB_REF_NAME#v}" --rawfile notes ../notes.md '{$version, $notes, platforms: add}' > latest.json
           rm ./*.sig
           cat latest.json
