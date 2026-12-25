@@ -9,7 +9,7 @@ This is an unofficial project. It is not affiliated with Immich.
 ## What it does
 
 - Takes one or several folders at once, by dialog or drag and drop.
-- Proposes one album per folder. You can rename albums, put several folders into one, group by folder level, leave folders out, or add them to an album that already exists in Immich.
+- Proposes one album per folder. You can rename albums, put several folders into one, group by folder level, leave folders out, or put them into a new album you name or one that already exists in Immich.
 - Only reads from the source folder. Nothing in it is changed, moved or deleted.
 - Counts a file as uploaded only after the server confirms its SHA-1 checksum.
 - Shows the speed of every file and of the whole upload. You can change how many files are sent at once (1 to 8) while it runs.

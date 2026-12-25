@@ -133,6 +133,16 @@ export function link(a: Assignment, folders: number[], target: ServerAlbum): Ass
   return place(a, { ...a.albums, [album.key]: album }, new Map(folders.map((i) => [i, album.key])));
 }
 
+/** All given folders go into one new album with this name. */
+export function create(a: Assignment, folders: number[], name: string, scan: Scan): Assignment {
+  const key = freeKey(a.albums, scan.folders[folders[0]]);
+  return join({ ...a, albums: { ...a.albums, [key]: { key, name: name.trim(), id: null } } }, folders, key);
+}
+
+/** Moves folders into an album that is already in the list. */
+export const join = (a: Assignment, folders: number[], key: string) =>
+  place(a, a.albums, new Map(folders.map((i) => [i, key])));
+
 /**
  * One album per folder at the given depth. Folders that are skipped, loose or in an
  * Immich album were put there on purpose and stay.

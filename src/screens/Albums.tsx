@@ -93,6 +93,21 @@ export function Albums(props: {
     else setPicking({ folders: row.folders, search: row.album!.name.trim() });
   }
 
+  /** Applies what was decided in the album chooser. */
+  function settle(next: A.Assignment) {
+    change(next);
+    setSelected(new Set());
+    setPicking(null);
+  }
+
+  /** New albums the given folders could join. */
+  const planned = (folders: number[]) =>
+    rows.flatMap(({ key, album, folders: members }) =>
+      album && !album.id && !album.gone && album.name.trim() && members.join() !== folders.join()
+        ? [{ key, name: album.name, folders: members.length }]
+        : [],
+    );
+
   const kept = scan.folders.filter((_, i) => assignment.places[i] !== "skip");
   const files = kept.reduce((sum, f) => sum + f.count, 0);
   const bytes = kept.reduce((sum, f) => sum + f.bytes, 0);
@@ -339,11 +354,10 @@ export function Albums(props: {
           search={picking.search}
           onLoaded={props.onServerAlbums}
           onClose={() => setPicking(null)}
-          onPick={(album) => {
-            change(A.link(assignment, picking.folders, album));
-            setSelected(new Set());
-            setPicking(null);
-          }}
+          planned={planned(picking.folders)}
+          onPick={(album) => settle(A.link(assignment, picking.folders, album))}
+          onJoin={(key) => settle(A.join(assignment, picking.folders, key))}
+          onCreate={(name) => settle(A.create(assignment, picking.folders, name, scan))}
         />
       )}
     </section>
@@ -395,7 +409,7 @@ function ModeSelect(props: { label: string; value: Mode; onChange: (mode: Mode) 
     >
       {Object.entries(t.albums.modes).map(([mode, name]) => (
         <option key={mode} value={mode}>
-          {name}
+          {mode === "existing" && props.value === mode ? t.albums.inImmich : name}
         </option>
       ))}
     </select>

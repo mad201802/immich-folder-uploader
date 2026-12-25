@@ -65,7 +65,8 @@ export const en = {
     range: "Hold Shift to select everything in between",
     selected: (count: number) => `${n(count)} selected`,
     group: "Put into one album",
-    modes: { new: "New album", existing: "Album in Immich…", none: "Without album", skip: "Leave out" },
+    modes: { new: "New album", existing: "Choose or create…", none: "Without album", skip: "Leave out" },
+    inImmich: "Album in Immich",
     modeFor: (name: string) => `Where should ${name} go?`,
     nameFor: (name: string) => `Album name for ${name}`,
     linked: (count: number) => `Album in Immich, ${files(count)}`,
@@ -101,9 +102,11 @@ export const en = {
   },
 
   picker: {
-    title: "Choose an album in Immich",
+    title: "Choose or create an album",
     into: (count: number) => `For ${folders(count)}`,
-    search: "Search albums",
+    search: "Search, or name a new album",
+    create: (name: string) => `Create "${name}"`,
+    planned: (count: number) => `New, ${folders(count)}`,
     loading: "Loading albums…",
     none: "No album found.",
   },

@@ -66,7 +66,8 @@ export const de: Texts = {
     range: "Mit Umschalt alles dazwischen auswählen",
     selected: (count) => `${n(count)} ausgewählt`,
     group: "In ein Album legen",
-    modes: { new: "Neues Album", existing: "Album in Immich …", none: "Ohne Album", skip: "Auslassen" },
+    modes: { new: "Neues Album", existing: "Wählen oder anlegen …", none: "Ohne Album", skip: "Auslassen" },
+    inImmich: "Album in Immich",
     modeFor: (name) => `Wohin mit ${name}?`,
     nameFor: (name) => `Albumname für ${name}`,
     linked: (count) => `Album in Immich, ${files(count)}`,
@@ -102,9 +103,11 @@ export const de: Texts = {
   },
 
   picker: {
-    title: "Album in Immich wählen",
+    title: "Album wählen oder anlegen",
     into: (count) => `Für ${folders(count)}`,
-    search: "Alben suchen",
+    search: "Suchen oder neues Album benennen",
+    create: (name) => `„${name}“ anlegen`,
+    planned: (count) => `Neu, ${folders(count)}`,
     loading: "Alben werden geladen …",
     none: "Kein Album gefunden.",
   },

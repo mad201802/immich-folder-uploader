@@ -50,6 +50,16 @@ test("grouping, splitting and re-using a founder folder keeps albums apart", () 
   expect(covers(split)).toBe(true);
 });
 
+test("folders can go into a named or an already planned new album", () => {
+  const created = A.create(start, [0, 3], " Holiday ", s);
+  expect(names(created)).toEqual(["Holiday:0,3", "2003 - Summer:1", "2004 - Christmas:2"]);
+  const joined = A.join(created, [1, 2], created.places[0]);
+  expect(names(joined)).toEqual(["Holiday:0,1,2,3"]);
+  expect(Object.keys(joined.albums)).toHaveLength(1);
+  expect(A.plan(joined).albums[0].id).toBeNull();
+  for (const a of [created, joined, A.create(joined, [0], "Other", s)]) expect(covers(a)).toBe(true);
+});
+
 test("grouping by level leaves deliberate choices alone", () => {
   const a = A.link(A.setMode(start, [1], "skip"), [3], s.albums[0]);
   const level = A.byLevel(a, 1, s);
