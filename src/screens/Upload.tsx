@@ -1,8 +1,32 @@
 import { type CSSProperties, useEffect, useMemo, useRef } from "react";
+import { LoaderCircle } from "lucide-react";
 import { type Assignment, rows } from "../albums";
 import { duration, size, t } from "../i18n";
 import type { Progress, Scan } from "../types";
 import { pickFrames, Strip } from "./Strip";
+
+/** One file being sent, drawn like the rows of Immich's own upload panel. */
+function FileCard({ file }: { file: Progress["active"][number] }) {
+  const percent = file.size ? Math.floor(Math.min(1, file.sent / file.size) * 100) : 100;
+  const seconds = file.speed ? Math.ceil(Math.max(0, file.size - file.sent) / file.speed) : 0;
+  const left = seconds > 90 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`;
+  const text = [`${percent} %`, `${size(file.speed)}/s`, ...(seconds ? [left] : [])].join(" - ");
+  return (
+    <li className="file">
+      <span className="name" title={file.name}>
+        <LoaderCircle className="spin" aria-hidden />
+        <span>{file.name}</span>
+      </span>
+      <span className="bar" role="progressbar" aria-label={file.name} aria-valuenow={percent} aria-valuetext={text}>
+        <span>{text}</span>
+        {/* The same text in white, visible only where the bar is filled. */}
+        <span className="fill" style={{ clipPath: `inset(0 ${100 - percent}% 0 0 round 6px)` }}>
+          {text}
+        </span>
+      </span>
+    </li>
+  );
+}
 
 export function Upload(props: {
   scan: Scan;
@@ -78,17 +102,9 @@ export function Upload(props: {
         ) : (
           <ul className="current">
             {p?.active.length ? (
-              p.active.map((file) => (
-                <li key={file.name}>
-                  <span title={file.name}>{file.name}</span>
-                  <span>{file.size ? Math.floor(Math.min(1, file.sent / file.size) * 100) : 100} %</span>
-                  <span>{size(file.speed)}/s</span>
-                </li>
-              ))
+              p.active.map((file) => <FileCard key={file.name} file={file} />)
             ) : (
-              <li>
-                <span>{p?.file || t.upload.keepOn}</span>
-              </li>
+              <li className="reading">{p?.file || t.upload.keepOn}</li>
             )}
           </ul>
         )}
