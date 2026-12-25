@@ -1,6 +1,6 @@
 [package]
 name = "folder-uploader-for-immich"
-version = "0.3.0"
+version = "0.3.1"
 description = "Upload folders of photos and videos to Immich as albums"
 license = "MIT"
 repository = "https://github.com/mad201802/immich-folder-uploader"
