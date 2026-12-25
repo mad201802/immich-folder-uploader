@@ -26,6 +26,14 @@
       }
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENCQjAwQ0M1NDMzQjFENEQKUldSTkhUdER4UXl3eThwZFNKa2ZCck5ZMzZsWm05VW83MWpvem1VUGRkN2pLaTJDSVA4a1JTS0YK",
+      "endpoints": [
+        "https://github.com/mad201802/immich-folder-uploader/releases/latest/download/latest.json"
+      ]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": [

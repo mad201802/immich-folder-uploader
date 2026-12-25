@@ -1,3 +1,4 @@
+export type Update = { version: string; notes: string };
 export type Msg = { code: string; detail: string };
 export type Settings = {
   address: string;

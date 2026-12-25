@@ -16,6 +16,16 @@ export const de: Texts = {
   notConnected: "Server nicht erreichbar",
   cancel: "Abbrechen",
 
+  update: {
+    available: (version) => `Version ${version} ist verfügbar`,
+    install: "Aktualisieren",
+    downloading: "Wird geladen…",
+    installing: "Wird installiert…",
+    news: "Neuerungen",
+    newsTitle: (version) => `Neu in Version ${version}`,
+    close: "Schließen",
+  },
+
   setup: {
     welcome: "Mit deinem Immich-Server verbinden",
     title: "Einstellungen",
@@ -200,6 +210,7 @@ export const de: Texts = {
     not_added: (d) => `${d} Dateien konnten nicht hinzugefügt werden`,
     export_failed: (d) => `Die Liste konnte nicht gespeichert werden (${d}).`,
     export_in_source: () => "Bitte speichere die Liste woanders. Diese App schreibt nie in die Ordner, die sie hochlädt.",
+    update_failed: (d) => `Das Update konnte nicht installiert werden (${d}).`,
     internal: (d) => `Interner Fehler (${d})`,
   },
 };

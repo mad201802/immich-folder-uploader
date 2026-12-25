@@ -17,6 +17,7 @@ use store::{FolderMemory, HashCache, Mode, Settings};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use upload::{Job, Place, Progress, Snapshot, Summary, Target};
@@ -442,6 +443,67 @@ async fn export_result(
     Ok(true)
 }
 
+async fn find_update(handle: &AppHandle) -> Result<Option<Update>, Msg> {
+    let failed = |e| Msg::new("update_failed", e);
+    let updater = handle.updater().map_err(failed)?;
+    updater.check().await.map_err(failed)
+}
+
+#[derive(Serialize)]
+struct UpdateView {
+    version: String,
+    notes: String,
+}
+
+/// A newer release, if there is one.
+#[tauri::command]
+async fn check_update(handle: AppHandle) -> Result<Option<UpdateView>, Msg> {
+    if cfg!(debug_assertions) {
+        return Ok(None);
+    }
+    let update = find_update(&handle).await?;
+    Ok(update.map(|update| UpdateView {
+        version: update.version,
+        notes: update.body.unwrap_or_default(),
+    }))
+}
+
+/// Restarts the app if it succeeds. `progress` gets the downloaded percentage.
+#[tauri::command]
+async fn install_update(
+    handle: AppHandle,
+    app: State<'_, App>,
+    progress: Channel<u64>,
+) -> Result<(), Msg> {
+    let idle = || match *app.running.lock().unwrap() {
+        Some(_) => Err(Msg::from("running")),
+        None => Ok(()),
+    };
+    let failed = |e| Msg::new("update_failed", e);
+    idle()?;
+    let Some(update) = find_update(&handle).await? else {
+        return Ok(());
+    };
+    let (mut received, mut shown) = (0, None);
+    let on_chunk = |bytes: usize, total: Option<u64>| {
+        received += bytes as u64;
+        let percent = total.and_then(|total| (received * 100).checked_div(total));
+        // There are thousands of chunks.
+        if percent != shown {
+            shown = percent;
+            let _ = progress.send(percent.unwrap_or_default());
+        }
+    };
+    // Also checks the signature.
+    let installer = update.download(on_chunk, || {}).await.map_err(failed)?;
+    // On Windows, installing ends the app at once.
+    idle()?;
+    blocking(move || update.install(installer))
+        .await?
+        .map_err(failed)?;
+    handle.restart()
+}
+
 fn setup(handle: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let dir = handle.path().app_data_dir()?;
     let settings = Settings::load(&dir);
@@ -463,6 +525,7 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| setup(app.handle()))
         .invoke_handler(tauri::generate_handler![
             load_settings,
@@ -475,7 +538,9 @@ pub fn run() {
             save_plan,
             start_upload,
             stop_upload,
-            export_result
+            export_result,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

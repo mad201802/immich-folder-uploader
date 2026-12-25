@@ -27,6 +27,8 @@ Download the file for your system from the [latest release](../../releases/lates
 - **Windows:** the `.exe` installer. It is not signed, so Windows SmartScreen may warn when you start it: choose "More info", then "Run anyway".
 - **Linux (x86-64):** the `.deb` package, or the `.AppImage`, which you have to make executable first. Both need Ubuntu 24.04, Debian 13 or something equally recent, and a running keyring such as GNOME Keyring or KWallet.
 
+The app asks GitHub once per start whether there is a newer version, shows what is new, and offers to install it. Nothing is installed without your click. The `.deb` package asks for your password when it updates. Versions up to 0.2.0 cannot do this yet, so update those once by hand.
+
 On first start, enter the address of your server (for example `192.168.1.10:2283`) and an API key. Create the key in Immich with the account that should own the photos, and give it only these permissions:
 
 - `asset.upload`
@@ -80,14 +82,16 @@ IMMICH_TEST_URL=192.168.1.10:2283 IMMICH_TEST_KEY=... cargo test -- --ignored
 
 ### Release a version
 
-Set `version` in `src-tauri/Cargo.toml`, run `cargo check` there to update `Cargo.lock`, and commit both. Then push a tag with the same version:
+Set `version` in `src-tauri/Cargo.toml`, run `cargo check` there to update `Cargo.lock`, and commit both. Then push a tag with the same version. Its message becomes the release notes, on GitHub and in the app, so write it for users:
 
 ```sh
-git tag v0.1.0
+git tag -a v0.1.0 -m "- Albums can be renamed"
 git push origin v0.1.0
 ```
 
 GitHub Actions tests and builds the app for Windows and Linux and publishes the release. To try the build without publishing, start the "Release" workflow by hand.
+
+Installed apps only accept updates signed with the key in the repository secret `TAURI_SIGNING_PRIVATE_KEY`. It belongs to the `pubkey` in `src-tauri/tauri.conf.json`. Keep a backup of the private key: GitHub does not show it again, and without it installed apps can never be updated.
 
 ### Add a language
 

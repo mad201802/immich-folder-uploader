@@ -14,6 +14,16 @@ export const en = {
   notConnected: "Server not reachable",
   cancel: "Cancel",
 
+  update: {
+    available: (version: string) => `Version ${version} is available`,
+    install: "Update and restart",
+    downloading: "Downloading…",
+    installing: "Installing…",
+    news: "What's new",
+    newsTitle: (version: string) => `New in version ${version}`,
+    close: "Close",
+  },
+
   setup: {
     welcome: "Connect to your Immich server",
     title: "Settings",
@@ -196,6 +206,7 @@ export const en = {
     not_added: (d: string) => `${d} files could not be added`,
     export_failed: (d: string) => `The list could not be saved (${d}).`,
     export_in_source: () => "Please save the list elsewhere. This app never writes to the folders it uploads.",
+    update_failed: (d: string) => `The update could not be installed (${d}).`,
     internal: (d: string) => `Internal error (${d})`,
   },
 };

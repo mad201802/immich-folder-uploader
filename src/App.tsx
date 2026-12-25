@@ -3,15 +3,26 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
-import { Check, FolderPlus, Images, ListChecks, Settings2, Upload as UploadIcon } from "lucide-react";
+import {
+  Check,
+  Download,
+  FolderPlus,
+  Images,
+  ListChecks,
+  LoaderCircle,
+  Settings2,
+  Sparkles,
+  Upload as UploadIcon,
+} from "lucide-react";
 import { type Assignment, carryOver, conflicts, initial, plan } from "./albums";
 import { message, setLanguage, t } from "./i18n";
 import { Albums } from "./screens/Albums";
 import { FolderScreen } from "./screens/Folder";
+import { News } from "./screens/News";
 import { Result } from "./screens/Result";
 import { Setup } from "./screens/Setup";
 import { Upload } from "./screens/Upload";
-import type { Progress, Scan, Settings, Summary } from "./types";
+import type { Progress, Scan, Settings, Summary, Update } from "./types";
 import "./App.css";
 
 const STEPS = ["albums", "upload", "result"] as const;
@@ -40,6 +51,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  /** A newer release. */
+  const [update, setUpdate] = useState<Update | null>(null);
+  const [news, setNews] = useState(false);
+  /** Percent, or null while the size is unknown. */
+  const [downloaded, setDownloaded] = useState<number | null>(null);
+  const [updating, setUpdating] = useState(false);
   const uploading = useRef(false);
   const content = useRef<HTMLDivElement>(null);
   const ready = !!settings.address && settings.hasKey;
@@ -56,6 +73,8 @@ export default function App() {
       setError(e);
       setScreen("settings");
     });
+    // Not worth a message: the next start checks again.
+    invoke<Update | null>("check_update").then(setUpdate, () => {});
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
       if (!uploading.current) return;
       const { closeText, closeTitle, closeYes, closeNo } = t.upload;
@@ -89,7 +108,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [assignment, screen]);
 
-  const canOpen = screen === "albums" && !busy;
+  const canOpen = screen === "albums" && !busy && !updating;
   useEffect(() => {
     if (!canOpen) return;
     const unlisten = getCurrentWebview().onDragDropEvent(({ payload }) => {
@@ -110,6 +129,23 @@ export default function App() {
       setError(e);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function installUpdate() {
+    setUpdating(true);
+    setDownloaded(null);
+    setError(null);
+    try {
+      const progress = new Channel<number>();
+      progress.onmessage = setDownloaded;
+      await invoke("install_update", { progress });
+      // Still here, so the release is gone. Otherwise the app has restarted.
+      setUpdate(null);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setUpdating(false);
     }
   }
 
@@ -190,7 +226,7 @@ export default function App() {
 
   const position = STEPS.indexOf(screen as Step);
   const reachable = (s: Step) =>
-    ready && !busy && (s === "albums" || (s === "result" && !!summary));
+    ready && !busy && !updating && (s === "albums" || (s === "result" && !!summary));
   const finished = (s: Step) => (summary ? s !== "result" : position > STEPS.indexOf(s));
 
   return (
@@ -218,9 +254,29 @@ export default function App() {
             {online ? t.connected : t.notConnected}
           </p>
         )}
+        {update && screen !== "upload" && (
+          <div className="update" role="status">
+            <p>{t.update.available(update.version)}</p>
+            {update.notes && (
+              <button onClick={() => setNews(true)}>
+                <Sparkles aria-hidden />
+                {t.update.news}
+              </button>
+            )}
+            <button disabled={busy || updating} onClick={installUpdate}>
+              {updating ? <LoaderCircle className="spin" aria-hidden /> : <Download aria-hidden />}
+              {!updating
+                ? t.update.install
+                : downloaded === 100
+                  ? t.update.installing
+                  : t.update.downloading}
+            </button>
+            {updating && <progress max={100} value={downloaded ?? undefined} aria-label={t.update.downloading} />}
+          </div>
+        )}
         <button
           aria-current={screen === "settings" ? "page" : undefined}
-          disabled={busy || screen === "upload"}
+          disabled={busy || updating || screen === "upload"}
           onClick={() => {
             setError(null);
             setScreen("settings");
@@ -231,7 +287,9 @@ export default function App() {
         </button>
       </nav>
 
-      <main ref={content}>
+      {update && news && <News update={update} onClose={() => setNews(false)} />}
+
+      <main ref={content} inert={updating}>
         {error !== null && (
           <p className="notice bad" role="alert">
             {message(error)}
